@@ -1,62 +1,62 @@
 # chrome-cdp
 
-Let your AI agent see and interact with your **live Chrome session** — the tabs you already have open, your logged-in accounts, your current page state. No browser automation framework, no separate browser instance, no re-login.
+让你的 AI 智能体看到并与你的**实时 Chrome 会话**进行交互 —— 你已经打开的标签页、已登录的账户、当前页面状态。无需浏览器自动化框架，无需单独的浏览器实例，无需重新登录。
 
-Works out of the box with any Chrome installation. One toggle to enable, nothing else to install.
+开箱即用，支持任何 Chrome 安装。只需一个开关即可启用，无需安装其他内容。
 
-## Why this matters
+## 为什么这很重要
 
-Most browser automation tools launch a fresh, isolated browser. This one connects to the Chrome you're already running, so your agent can:
+大多数浏览器自动化工具都会启动一个全新的、隔离的浏览器。而这个工具连接到你已经在运行的 Chrome，因此你的智能体可以：
 
-- Read pages you're logged into (Gmail, GitHub, internal tools, ...)
-- Interact with tabs you're actively working in
-- See the actual state of a page mid-workflow, not a clean reload
+- 读取你已登录的页面（Gmail、GitHub、内部工具等）
+- 与你正在使用的标签页交互
+- 查看工作流中页面的实际状态，而不是干净的重新加载
 
-## Installation
+## 安装
 
-### As a pi skill
+### 作为 pi skill
 
 ```bash
 pi install git:github.com/pasky/chrome-cdp-skill@v1.0.1
 ```
 
-### For other agents (Amp, Claude Code, Cursor, etc.)
+### 用于其他智能体（Amp、Claude Code、Cursor 等）
 
-Clone or copy the `skills/chrome-cdp/` directory wherever your agent loads skills or context from. The only runtime dependency is **Node.js 22+** — no npm install needed.
+将 `skills/chrome-cdp/` 目录克隆或复制到你的智能体加载 skill 或上下文的任何位置。唯一的运行时依赖是 **Node.js 22+** —— 无需 npm install。
 
-### Enable remote debugging in Chrome
+### 在 Chrome 中启用远程调试
 
-Navigate to `chrome://inspect/#remote-debugging` and toggle the switch. That's it.
+导航到 `chrome://inspect/#remote-debugging` 并切换开关。就这么简单。
 
-The CLI auto-detects Chrome, Chromium, Brave, Edge, and Vivaldi on macOS and Linux. If your browser stores `DevToolsActivePort` in a non-standard location, set the `CDP_PORT_FILE` environment variable to the full path.
+CLI 会自动检测 macOS 和 Linux 上的 Chrome、Chromium、Brave、Edge 和 Vivaldi。如果你的浏览器将 `DevToolsActivePort` 存储在非标准位置，请将 `CDP_PORT_FILE` 环境变量设置为完整路径。
 
-## Usage
+## 使用方法
 
 ```bash
-scripts/cdp.mjs list                              # list open tabs
-scripts/cdp.mjs shot   <target>                   # screenshot → runtime dir
-scripts/cdp.mjs snap   <target>                   # accessibility tree (compact, semantic)
-scripts/cdp.mjs html   <target> [".selector"]     # full HTML or scoped to CSS selector
-scripts/cdp.mjs eval   <target> "expression"      # evaluate JS in page context
-scripts/cdp.mjs nav    <target> https://...       # navigate and wait for load
-scripts/cdp.mjs net    <target>                   # network resource timing
-scripts/cdp.mjs click  <target> "selector"        # click element by CSS selector
-scripts/cdp.mjs clickxy <target> <x> <y>          # click at CSS pixel coordinates
-scripts/cdp.mjs type   <target> "text"            # type at focused element (works in cross-origin iframes)
-scripts/cdp.mjs loadall <target> "selector"       # click "load more" until gone
-scripts/cdp.mjs evalraw <target> <method> [json]  # raw CDP command passthrough
-scripts/cdp.mjs open   [url]                      # open new tab (triggers Allow prompt)
-scripts/cdp.mjs stop   [target]                   # stop daemon(s)
+scripts/cdp.mjs list                              # 列出打开的标签页
+scripts/cdp.mjs shot   <target>                   # 截图 → 运行时目录
+scripts/cdp.mjs snap   <target>                   # 无障碍树（紧凑、语义化）
+scripts/cdp.mjs html   <target> [".selector"]     # 完整 HTML 或限定到 CSS 选择器
+scripts/cdp.mjs eval   <target> "expression"      # 在页面上下文中评估 JS
+scripts/cdp.mjs nav    <target> https://...       # 导航并等待加载
+scripts/cdp.mjs net    <target>                   # 网络资源计时
+scripts/cdp.mjs click  <target> "selector"        # 按 CSS 选择器点击元素
+scripts/cdp.mjs clickxy <target> <x> <y>          # 在 CSS 像素坐标处点击
+scripts/cdp.mjs type   <target> "text"            # 在聚焦元素处输入（可在跨域 iframe 中工作）
+scripts/cdp.mjs loadall <target> "selector"       # 点击“加载更多”直到消失
+scripts/cdp.mjs evalraw <target> <method> [json]  # 原始 CDP 命令透传
+scripts/cdp.mjs open   [url]                      # 打开新标签页（触发允许提示）
+scripts/cdp.mjs stop   [target]                   # 停止守护进程
 ```
 
-`<target>` is a unique prefix of the targetId shown by `list`.
+`<target>` 是 `list` 显示的 targetId 的唯一前缀。
 
-## Why not chrome-devtools-mcp?
+## 为什么不使用 chrome-devtools-mcp？
 
-[chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) reconnects on every command, so Chrome's "Allow debugging" modal can re-appear repeatedly and target enumeration times out with many tabs open. `chrome-cdp` holds one persistent daemon per tab — the modal fires once, and it handles 100+ tabs reliably.
+[chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) 会在每个命令上重新连接，因此 Chrome 的“允许调试”模态框可能会反复出现，并且在打开许多标签页时目标枚举会超时。`chrome-cdp` 为每个标签页保持一个持久的守护进程 —— 模态框只弹出一次，并且可以可靠地处理 100+ 个标签页。
 
-## How it works
+## 工作原理
 
-Connects directly to Chrome's remote debugging WebSocket — no Puppeteer, no intermediary. On first access to a tab, a lightweight background daemon is spawned that holds the session open. Chrome's "Allow debugging" modal appears once per tab; subsequent commands reuse the daemon silently. Daemons auto-exit after 20 minutes of inactivity.
+直接连接到 Chrome 的远程调试 WebSocket —— 无需 Puppeteer，无需中介。首次访问标签页时，会生成一个轻量级的后台守护进程来保持会话打开。Chrome 的“允许调试”模态框每个标签页只出现一次；后续命令会静默重用守护进程。守护进程在 20 分钟不活动后自动退出。
 
-This approach is also why it handles 100+ open tabs reliably, where tools built on Puppeteer often time out during target enumeration.
+这种方法也是它能够可靠地处理 100+ 个打开标签页的原因，而基于 Puppeteer 的工具在目标枚举期间经常超时。

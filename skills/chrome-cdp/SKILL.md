@@ -1,77 +1,77 @@
 ---
 name: chrome-cdp
-description: Interact with local Chrome browser session (only on explicit user approval after being asked to inspect, debug, or interact with a page open in Chrome)
+description: 与本地 Chrome 浏览器会话交互（仅在被要求检查、调试或与 Chrome 中打开的页面交互后，经用户明确批准）
 ---
 
 # Chrome CDP
 
-Lightweight Chrome DevTools Protocol CLI. Connects directly via WebSocket — no Puppeteer, works with 100+ tabs, instant connection.
+轻量级 Chrome DevTools Protocol CLI。通过 WebSocket 直接连接 —— 无需 Puppeteer，支持 100+ 个标签页，即时连接。
 
-## Prerequisites
+## 先决条件
 
-- Chrome (or Chromium, Brave, Edge, Vivaldi) with remote debugging enabled: open `chrome://inspect/#remote-debugging` and toggle the switch
-- Node.js 22+ (uses built-in WebSocket)
-- If your browser's `DevToolsActivePort` is in a non-standard location, set `CDP_PORT_FILE` to its full path
+- Chrome（或 Chromium、Brave、Edge、Vivaldi），并启用了远程调试：打开 `chrome://inspect/#remote-debugging` 并切换开关
+- Node.js 22+（使用内置的 WebSocket）
+- 如果你的浏览器的 `DevToolsActivePort` 在非标准位置，请将 `CDP_PORT_FILE` 设置为其完整路径
 
-## Commands
+## 命令
 
-All commands use `scripts/cdp.mjs`. The `<target>` is a **unique** targetId prefix from `list`; copy the full prefix shown in the `list` output (for example `6BE827FA`). The CLI rejects ambiguous prefixes.
+所有命令都使用 `scripts/cdp.mjs`。`<target>` 是 `list` 中的**唯一** targetId 前缀；复制 `list` 输出中显示的完整前缀（例如 `6BE827FA`）。CLI 会拒绝模棱两可的前缀。
 
-### List open pages
+### 列出打开的页面
 
 ```bash
 scripts/cdp.mjs list
 ```
 
-### Take a screenshot
+### 截图
 
 ```bash
-scripts/cdp.mjs shot <target> [file]    # default: screenshot-<target>.png in runtime dir
+scripts/cdp.mjs shot <target> [file]    # 默认：运行时目录中的 screenshot-<target>.png
 ```
 
-Captures the **viewport only**. Scroll first with `eval` if you need content below the fold. Output includes the page's DPR and coordinate conversion hint (see **Coordinates** below).
+仅捕获**视口**。如果需要首屏以下的内容，请先用 `eval` 滚动。输出包括页面的 DPR 和坐标转换提示（请参阅下面的**坐标**）。
 
-### Accessibility tree snapshot
+### 无障碍树快照
 
 ```bash
 scripts/cdp.mjs snap <target>
 ```
 
-### Evaluate JavaScript
+### 评估 JavaScript
 
 ```bash
 scripts/cdp.mjs eval <target> <expr>
 ```
 
-> **Watch out:** avoid index-based selection (`querySelectorAll(...)[i]`) across multiple `eval` calls when the DOM can change between them (e.g. after clicking Ignore, card indices shift). Collect all data in one `eval` or use stable selectors.
+> **注意：** 当 DOM 可能在多个 `eval` 调用之间发生变化时（例如，点击忽略后，卡片索引会移位），避免使用基于索引的选择（`querySelectorAll(...)[i]`）。在一个 `eval` 中收集所有数据或使用稳定的选择器。
 
-### Other commands
+### 其他命令
 
 ```bash
-scripts/cdp.mjs html    <target> [selector]   # full page or element HTML
-scripts/cdp.mjs nav     <target> <url>         # navigate and wait for load
-scripts/cdp.mjs net     <target>               # resource timing entries
-scripts/cdp.mjs click   <target> <selector>    # click element by CSS selector
-scripts/cdp.mjs clickxy <target> <x> <y>       # click at CSS pixel coords
-scripts/cdp.mjs type    <target> <text>         # Input.insertText at current focus; works in cross-origin iframes unlike eval
-scripts/cdp.mjs loadall <target> <selector> [ms]  # click "load more" until gone (default 1500ms between clicks)
-scripts/cdp.mjs evalraw <target> <method> [json]  # raw CDP command passthrough
-scripts/cdp.mjs open    [url]                  # open new tab (each triggers Allow prompt)
-scripts/cdp.mjs stop    [target]               # stop daemon(s)
+scripts/cdp.mjs html    <target> [selector]   # 完整页面或元素 HTML
+scripts/cdp.mjs nav     <target> <url>         # 导航并等待加载
+scripts/cdp.mjs net     <target>               # 资源计时条目
+scripts/cdp.mjs click   <target> <selector>    # 按 CSS 选择器点击元素
+scripts/cdp.mjs clickxy <target> <x> <y>       # 在 CSS 像素坐标处点击
+scripts/cdp.mjs type    <target> <text>         # 在当前焦点处 Input.insertText；与 eval 不同，可在跨域 iframe 中工作
+scripts/cdp.mjs loadall <target> <selector> [ms]  # 点击“加载更多”直到消失（点击之间默认 1500 毫秒）
+scripts/cdp.mjs evalraw <target> <method> [json]  # 原始 CDP 命令透传
+scripts/cdp.mjs open    [url]                  # 打开新标签页（每个都会触发允许提示）
+scripts/cdp.mjs stop    [target]               # 停止守护进程
 ```
 
-## Coordinates
+## 坐标
 
-`shot` saves an image at native resolution: image pixels = CSS pixels × DPR. CDP Input events (`clickxy` etc.) take **CSS pixels**.
+`shot` 以原生分辨率保存图像：图像像素 = CSS 像素 × DPR。CDP 输入事件（`clickxy` 等）使用 **CSS 像素**。
 
 ```
-CSS px = screenshot image px / DPR
+CSS 像素 = 截图图像像素 / DPR
 ```
 
-`shot` prints the DPR for the current page. Typical Retina (DPR=2): divide screenshot coords by 2.
+`shot` 会打印当前页面的 DPR。典型的 Retina（DPR=2）：将截图坐标除以 2。
 
-## Tips
+## 提示
 
-- Prefer `snap --compact` over `html` for page structure.
-- Use `type` (not eval) to enter text in cross-origin iframes — `click`/`clickxy` to focus first, then `type`.
-- Chrome shows an "Allow debugging" modal once per tab on first access. A background daemon keeps the session alive so subsequent commands need no further approval. Daemons auto-exit after 20 minutes of inactivity.
+- 对于页面结构，优先使用 `snap --compact` 而不是 `html`。
+- 在跨域 iframe 中输入文本时使用 `type`（而不是 eval）—— 先用 `click`/`clickxy` 聚焦，然后 `type`。
+- Chrome 会在首次访问时每个标签页显示一次“允许调试”模态框。后台守护进程会保持会话活动，因此后续命令无需进一步批准。守护进程在 20 分钟不活动后自动退出。
